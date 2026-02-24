@@ -6,10 +6,13 @@ interface TermSectionProps {
   description?: string
   children: ReactNode
   className?: string
+  /** If true, children are hidden and a placeholder message is shown. */
   collapsed?: boolean
+  /** Element always shown regardless of collapsed state (e.g., the parent toggle). */
+  toggle?: ReactNode
 }
 
-export function TermSection({ title, description, children, className, collapsed }: TermSectionProps) {
+export function TermSection({ title, description, children, className, collapsed, toggle }: TermSectionProps) {
   return (
     <div className={cn('rounded-sm border border-border bg-bg-0 p-4', className)}>
       <div className="mb-3">
@@ -18,9 +21,10 @@ export function TermSection({ title, description, children, className, collapsed
           <p className="mt-0.5 text-xs text-muted">{description}</p>
         )}
       </div>
+      {toggle && <div className="mb-3">{toggle}</div>}
       {collapsed ? (
         <p className="text-xs text-muted italic">
-          Enable the parent toggle to configure these settings.
+          Enable the toggle above to configure these settings.
         </p>
       ) : (
         <div className="space-y-3">{children}</div>

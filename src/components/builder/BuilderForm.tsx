@@ -14,12 +14,25 @@ export function BuilderForm() {
   )
 
   const generalFields = ON_CHAIN_FIELD_META.filter((f) => f.group === 'general')
-  const commercialFields = ON_CHAIN_FIELD_META.filter((f) => f.group === 'commercial')
-  const derivativeFields = ON_CHAIN_FIELD_META.filter((f) => f.group === 'derivatives')
+  const commercialParent = ON_CHAIN_FIELD_META.find((f) => f.key === 'commercialUse')!
+  const commercialChildren = ON_CHAIN_FIELD_META.filter(
+    (f) => f.group === 'commercial' && f.key !== 'commercialUse',
+  )
+  const derivativesParent = ON_CHAIN_FIELD_META.find((f) => f.key === 'derivativesAllowed')!
+  const derivativesChildren = ON_CHAIN_FIELD_META.filter(
+    (f) => f.group === 'derivatives' && f.key !== 'derivativesAllowed',
+  )
   const offChainFields = OFF_CHAIN_FIELD_META
 
   const getOnChainValue = (key: string) => terms.onChain[key as keyof typeof terms.onChain]
   const getOffChainValue = (key: string) => terms.offChain[key as keyof typeof terms.offChain]
+
+  const makeOnChainHandler = (key: string) => (v: unknown) =>
+    dispatch({
+      type: 'SET_ON_CHAIN',
+      field: key as keyof typeof terms.onChain,
+      value: v as typeof terms.onChain[keyof typeof terms.onChain],
+    })
 
   return (
     <div className="space-y-4">
@@ -30,13 +43,7 @@ export function BuilderForm() {
             meta={field}
             value={getOnChainValue(field.key)}
             error={errorMap[field.key]}
-            onChange={(v) =>
-              dispatch({
-                type: 'SET_ON_CHAIN',
-                field: field.key as keyof typeof terms.onChain,
-                value: v as typeof terms.onChain[keyof typeof terms.onChain],
-              })
-            }
+            onChange={makeOnChainHandler(field.key)}
           />
         ))}
       </TermSection>
@@ -45,41 +52,42 @@ export function BuilderForm() {
         title="Commercial"
         description="Control how your IP can be monetized"
         collapsed={!terms.onChain.commercialUse}
+        toggle={
+          <TermField
+            meta={commercialParent}
+            value={getOnChainValue('commercialUse')}
+            error={errorMap['commercialUse']}
+            onChange={makeOnChainHandler('commercialUse')}
+          />
+        }
       >
-        {commercialFields.map((field) => {
-          const isParent = field.key === 'commercialUse'
-          const isDisabled = !isParent && !terms.onChain.commercialUse
-
-          return (
-            <TermField
-              key={field.key}
-              meta={field}
-              value={getOnChainValue(field.key)}
-              error={errorMap[field.key]}
-              disabled={isDisabled}
-              onChange={(v) =>
-                dispatch({
-                  type: 'SET_ON_CHAIN',
-                  field: field.key as keyof typeof terms.onChain,
-                  value: v as typeof terms.onChain[keyof typeof terms.onChain],
-                })
-              }
-            />
-          )
-        })}
+        {commercialChildren.map((field) => (
+          <TermField
+            key={field.key}
+            meta={field}
+            value={getOnChainValue(field.key)}
+            error={errorMap[field.key]}
+            onChange={makeOnChainHandler(field.key)}
+          />
+        ))}
       </TermSection>
 
       <TermSection
         title="Derivatives"
         description="Control how others can remix and build on your IP"
         collapsed={!terms.onChain.derivativesAllowed}
+        toggle={
+          <TermField
+            meta={derivativesParent}
+            value={getOnChainValue('derivativesAllowed')}
+            error={errorMap['derivativesAllowed']}
+            onChange={makeOnChainHandler('derivativesAllowed')}
+          />
+        }
       >
-        {derivativeFields.map((field) => {
-          const isParent = field.key === 'derivativesAllowed'
+        {derivativesChildren.map((field) => {
           const isDependsOnCommercial = field.dependsOn === 'commercialUse'
-          const isDisabled = isDependsOnCommercial
-            ? !terms.onChain.commercialUse
-            : !isParent && !terms.onChain.derivativesAllowed
+          const isDisabled = isDependsOnCommercial && !terms.onChain.commercialUse
 
           return (
             <TermField
@@ -88,13 +96,7 @@ export function BuilderForm() {
               value={getOnChainValue(field.key)}
               error={errorMap[field.key]}
               disabled={isDisabled}
-              onChange={(v) =>
-                dispatch({
-                  type: 'SET_ON_CHAIN',
-                  field: field.key as keyof typeof terms.onChain,
-                  value: v as typeof terms.onChain[keyof typeof terms.onChain],
-                })
-              }
+              onChange={makeOnChainHandler(field.key)}
             />
           )
         })}
